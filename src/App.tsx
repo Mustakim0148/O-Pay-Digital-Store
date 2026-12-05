@@ -303,7 +303,9 @@ export default function App() {
     setAuthModalOpen(false);
     setAuthHint(undefined);
 
-    await loadUserNotifications();
+    if (authedUser.role !== 'admin') {
+      await loadUserNotifications();
+    }
   };
 
   const handleLogout = async () => {

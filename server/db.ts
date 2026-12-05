@@ -1,26 +1,121 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import fs from 'fs';
+import { createRequire } from 'module';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import { hashPassword } from './auth.ts';
+
+function getNodeRequire(): NodeRequire {
+  const anchor =
+    typeof __filename === 'string' && __filename
+      ? pathToFileURL(__filename).href
+      : pathToFileURL(path.join(process.cwd(), 'package.json')).href;
+  return createRequire(anchor);
+}
 
 const DEFAULT_ADMIN_PASSCODE_HASH =
   '43e31ba9d8cc87e1ae36d6f037fa7aa2:891f98ecac844f524b6e2656fe2c557e38cbb507eea9fd17ccec91c8f5c852e6fdbc9cbfe46935290cbf39c42d3d818e90bfb73cf72c9e893d17f298849a39d8';
 
-const defaultDataDir = process.env.VERCEL
-  ? '/tmp/opay-data'
-  : path.join(process.cwd(), 'data');
-const dataDir = path.resolve(process.env.DATA_DIR || defaultDataDir);
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
+function resolveWritableDataDir(): string {
+  const preferred = process.env.DATA_DIR
+    ? path.resolve(process.env.DATA_DIR)
+    : process.env.VERCEL
+      ? '/tmp/opay-data'
+      : path.join(process.cwd(), 'data');
+
+  try {
+    if (!fs.existsSync(preferred)) {
+      fs.mkdirSync(preferred, { recursive: true });
+    }
+    fs.accessSync(preferred, fs.constants.W_OK);
+    return preferred;
+  } catch {
+    const fallback = '/tmp/opay-data';
+    if (!fs.existsSync(fallback)) {
+      fs.mkdirSync(fallback, { recursive: true });
+    }
+    return fallback;
+  }
 }
 
-const dbPath = path.join(dataDir, 'opay.sqlite');
-export const db = new Database(dbPath);
+let dbInstance: Database.Database | null = null;
+let schemaInitialized = false;
 
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+function createSqliteInstance(): Database.Database {
+  const dbPath = path.join(resolveWritableDataDir(), 'opay.sqlite');
+  const nodeRequire = getNodeRequire();
+
+  try {
+    const BetterSqlite3 = nodeRequire('better-sqlite3');
+    const instance = new BetterSqlite3(dbPath) as Database.Database;
+    instance.pragma('journal_mode = WAL');
+    instance.pragma('busy_timeout = 5000');
+    instance.pragma('foreign_keys = ON');
+    return instance;
+  } catch (err) {
+    console.warn('better-sqlite3 unavailable, falling back to node:sqlite:', (err as any)?.message || err);
+    const { DatabaseSync } = nodeRequire('node:sqlite');
+    const native = new DatabaseSync(dbPath);
+    native.exec('PRAGMA journal_mode = WAL');
+    native.exec('PRAGMA busy_timeout = 5000');
+    native.exec('PRAGMA foreign_keys = ON');
+    const shim = {
+      exec: (sql: string) => native.exec(sql),
+      prepare: (sql: string) => {
+        const stmt = native.prepare(sql);
+        return {
+          get: (...params: any[]) => stmt.get(...params),
+          all: (...params: any[]) => stmt.all(...params),
+          run: (...params: any[]) => {
+            const res = stmt.run(...params);
+            return {
+              changes: Number(res.changes),
+              lastInsertRowid:
+                typeof res.lastInsertRowid === 'bigint'
+                  ? Number(res.lastInsertRowid)
+                  : res.lastInsertRowid,
+            };
+          },
+        };
+      },
+      pragma: (statement: string) => native.exec(`PRAGMA ${statement}`),
+      transaction: <T extends (...args: any[]) => any>(fn: T): T => {
+        return ((...args: any[]) => {
+          native.exec('BEGIN');
+          try {
+            const res = fn(...args);
+            native.exec('COMMIT');
+            return res;
+          } catch (txErr) {
+            native.exec('ROLLBACK');
+            throw txErr;
+          }
+        }) as T;
+      },
+    };
+    return shim as unknown as Database.Database;
+  }
+}
+
+function getDbInstance(): Database.Database {
+  if (!dbInstance) {
+    dbInstance = createSqliteInstance();
+  }
+  return dbInstance;
+}
+
+export const db: Database.Database = new Proxy({} as Database.Database, {
+  get(_target, prop) {
+    const instance = getDbInstance() as any;
+    const value = instance[prop];
+    return typeof value === 'function' ? value.bind(instance) : value;
+  },
+});
 
 export function initializeDatabase(): void {
+  if (schemaInitialized) {
+    return;
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -246,6 +341,8 @@ export function initializeDatabase(): void {
   db.prepare(
     `INSERT OR IGNORE INTO site_settings (key, value) VALUES ('admin_passcode_hash', ?)`
   ).run(initialPasscodeHash);
+
+  schemaInitialized = true;
 }
 
 function seedInitialData(): void {

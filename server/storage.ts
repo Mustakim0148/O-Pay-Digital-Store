@@ -19,17 +19,31 @@ const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export class LocalDiskStorageProvider implements StorageProvider {
-  private readonly baseDir: string;
+  private readonly preferredDir: string;
+  private resolvedDir: string | null = null;
 
   constructor(uploadDir: string) {
-    this.baseDir = path.resolve(uploadDir);
-    if (!fs.existsSync(this.baseDir)) {
-      fs.mkdirSync(this.baseDir, { recursive: true });
-    }
+    this.preferredDir = path.resolve(uploadDir);
   }
 
   getUploadDir(): string {
-    return this.baseDir;
+    if (this.resolvedDir) {
+      return this.resolvedDir;
+    }
+    try {
+      if (!fs.existsSync(this.preferredDir)) {
+        fs.mkdirSync(this.preferredDir, { recursive: true });
+      }
+      fs.accessSync(this.preferredDir, fs.constants.W_OK);
+      this.resolvedDir = this.preferredDir;
+    } catch {
+      const fallback = '/tmp/opay-uploads';
+      if (!fs.existsSync(fallback)) {
+        fs.mkdirSync(fallback, { recursive: true });
+      }
+      this.resolvedDir = fallback;
+    }
+    return this.resolvedDir;
   }
 
   async saveFile(buffer: Buffer, originalName: string, mimeType: string): Promise<StoredFile> {
@@ -53,9 +67,10 @@ export class LocalDiskStorageProvider implements StorageProvider {
       throw new Error('Invalid image file signature.');
     }
 
+    const uploadDir = this.getUploadDir();
     const safeName = `${Date.now()}_${crypto.randomBytes(8).toString('hex')}${ext}`;
-    const resolvedTarget = path.resolve(this.baseDir, safeName);
-    if (!resolvedTarget.startsWith(this.baseDir + path.sep)) {
+    const resolvedTarget = path.resolve(uploadDir, safeName);
+    if (!resolvedTarget.startsWith(uploadDir + path.sep)) {
       throw new Error('Invalid upload target path.');
     }
 
@@ -72,9 +87,10 @@ export class LocalDiskStorageProvider implements StorageProvider {
     if (!publicUrl || !publicUrl.startsWith('/uploads/')) {
       return;
     }
+    const uploadDir = this.getUploadDir();
     const filename = path.basename(publicUrl);
-    const resolvedTarget = path.resolve(this.baseDir, filename);
-    if (!resolvedTarget.startsWith(this.baseDir + path.sep)) {
+    const resolvedTarget = path.resolve(uploadDir, filename);
+    if (!resolvedTarget.startsWith(uploadDir + path.sep)) {
       return;
     }
     if (fs.existsSync(resolvedTarget)) {

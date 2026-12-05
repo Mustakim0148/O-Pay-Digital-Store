@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
+import crypto from 'crypto';
 import { db } from './db.ts';
-import { hashToken } from './auth.ts';
+import { hashPassword, hashToken, verifySessionToken } from './auth.ts';
 import type { UserRole } from '../src/types.ts';
 
 export interface AuthenticatedUser {
@@ -83,6 +84,14 @@ export function attachUser(req: Request, _res: Response, next: NextFunction): vo
   }
 
   const tokenHash = hashToken(rawToken);
+  const revoked = db
+    .prepare(`SELECT 1 FROM revoked_tokens WHERE token_hash = ? AND expires_at > datetime('now')`)
+    .get(tokenHash);
+  if (revoked) {
+    next();
+    return;
+  }
+
   const row = db
     .prepare(
       `SELECT u.id, u.name, u.email, u.phone, u.role, u.is_active, u.created_at
@@ -113,6 +122,70 @@ export function attachUser(req: Request, _res: Response, next: NextFunction): vo
       created_at: row.created_at,
     };
     req.authTokenHash = tokenHash;
+    next();
+    return;
+  }
+
+  const signed = verifySessionToken(rawToken);
+  if (signed) {
+    let userRow = db
+      .prepare('SELECT id, name, email, phone, role, is_active, created_at FROM users WHERE id = ?')
+      .get(signed.uid) as
+      | {
+          id: number;
+          name: string;
+          email: string;
+          phone: string;
+          role: UserRole;
+          is_active: number;
+          created_at: string;
+        }
+      | undefined;
+
+    if (!userRow && signed.role === 'admin') {
+      userRow = db
+        .prepare(`SELECT id, name, email, phone, role, is_active, created_at FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1`)
+        .get() as typeof userRow;
+
+      if (!userRow) {
+        const randomHash = hashPassword(crypto.randomBytes(32).toString('hex'));
+        const info = db
+          .prepare(
+            `INSERT INTO users (name, email, phone, password_hash, role, is_active)
+             VALUES (?, ?, ?, ?, 'admin', 1)`
+          )
+          .run(signed.name || 'Store Administrator', signed.email || 'admin@opay.local', signed.phone || '', randomHash);
+        userRow = db
+          .prepare('SELECT id, name, email, phone, role, is_active, created_at FROM users WHERE id = ?')
+          .get(info.lastInsertRowid) as typeof userRow;
+      }
+    }
+
+    if (userRow) {
+      if (userRow.is_active === 1) {
+        req.user = {
+          id: userRow.id,
+          name: userRow.name,
+          email: userRow.email,
+          phone: userRow.phone,
+          role: userRow.role,
+          is_active: true,
+          created_at: userRow.created_at,
+        };
+        req.authTokenHash = tokenHash;
+      }
+    } else {
+      req.user = {
+        id: signed.uid,
+        name: signed.name,
+        email: signed.email,
+        phone: signed.phone,
+        role: signed.role,
+        is_active: true,
+        created_at: signed.created_at,
+      };
+      req.authTokenHash = tokenHash;
+    }
   }
   next();
 }

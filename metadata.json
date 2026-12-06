@@ -1,8 +1,0 @@
-{
-  "name": "O-Pay Digital Store",
-  "description": "Digital gaming top-ups, premium subscriptions, and instant digital marketplace with bKash, Nagad, and Rocket checkout.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

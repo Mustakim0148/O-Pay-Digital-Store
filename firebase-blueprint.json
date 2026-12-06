@@ -1,0 +1,418 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Storefront service category or subcategory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "parent_id": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "icon_name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "image_url": { "type": "string", "maxLength": 2048 },
+        "banner_url": { "type": "string", "maxLength": 2048 },
+        "sort_order": { "type": "number" },
+        "is_visible": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "parent_id",
+        "description",
+        "icon_name",
+        "image_url",
+        "banner_url",
+        "sort_order",
+        "is_visible",
+        "created_at",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Digital product, game top-up, or subscription item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "category_id": { "type": "number" },
+        "subcategory_id": { "type": "number" },
+        "category_name": { "type": "string", "maxLength": 100 },
+        "subcategory_name": { "type": "string", "maxLength": 100 },
+        "image_url": { "type": "string", "maxLength": 2048 },
+        "price": { "type": "number" },
+        "discount_price": { "type": "number" },
+        "stock_status": { "type": "string", "enum": ["in_stock", "low_stock", "out_of_stock"] },
+        "product_type": { "type": "string", "enum": ["game_topup", "subscription", "digital_product"] },
+        "delivery_method": { "type": "string", "enum": ["manual", "digital_code", "api_future"] },
+        "estimated_delivery": { "type": "string", "maxLength": 100 },
+        "buy_button_text": { "type": "string", "maxLength": 60 },
+        "instructions": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["active", "draft", "archived"] },
+        "is_featured": { "type": "boolean" },
+        "is_bestseller": { "type": "boolean" },
+        "sort_order": { "type": "number" },
+        "required_fields": { "type": "array" },
+        "packages": { "type": "array" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updated_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "description",
+        "category_id",
+        "subcategory_id",
+        "category_name",
+        "subcategory_name",
+        "image_url",
+        "price",
+        "discount_price",
+        "stock_status",
+        "product_type",
+        "delivery_method",
+        "estimated_delivery",
+        "buy_button_text",
+        "instructions",
+        "status",
+        "is_featured",
+        "is_bestseller",
+        "sort_order",
+        "required_fields",
+        "packages",
+        "created_at",
+        "updated_at",
+        "updatedAt"
+      ]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Homepage slider banner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "title": { "type": "string", "maxLength": 150 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "cta_text": { "type": "string", "maxLength": 80 },
+        "cta_link": { "type": "string", "maxLength": 500 },
+        "image_url": { "type": "string", "maxLength": 2048 },
+        "sort_order": { "type": "number" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "cta_text",
+        "cta_link",
+        "image_url",
+        "sort_order",
+        "is_active",
+        "created_at",
+        "updatedAt"
+      ]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Configured payment instruction method (bKash, Nagad, Rocket, Bank).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "account_number": { "type": "string", "maxLength": 160 },
+        "account_type": { "type": "string", "maxLength": 80 },
+        "instructions": { "type": "string", "maxLength": 1500 },
+        "is_active": { "type": "boolean" },
+        "sort_order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "account_number",
+        "account_type",
+        "instructions",
+        "is_active",
+        "sort_order",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public storefront branding and configuration.",
+      "type": "object",
+      "properties": {
+        "store_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "logo_url": { "type": "string", "maxLength": 2048 },
+        "whatsapp_number": { "type": "string", "maxLength": 40 },
+        "facebook_url": { "type": "string", "maxLength": 500 },
+        "support_email": { "type": "string", "maxLength": 160 },
+        "currency_symbol": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "announcement_text": { "type": "string", "maxLength": 400 },
+        "announcement_active": { "type": "boolean" },
+        "homepage_sections": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "store_name",
+        "logo_url",
+        "whatsapp_number",
+        "facebook_url",
+        "support_email",
+        "currency_symbol",
+        "announcement_text",
+        "announcement_active",
+        "homepage_sections",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer or admin user profile isolated by UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "name", "email", "phone", "role", "is_active", "created_at", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "order_number": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "user_uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "user_id": { "type": "number" },
+        "customer_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "customer_email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "customer_phone": { "type": "string", "maxLength": 40 },
+        "subtotal": { "type": "number" },
+        "discount_total": { "type": "number" },
+        "total_amount": { "type": "number" },
+        "payment_method_code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "payment_method_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "transaction_id": { "type": "string", "maxLength": 100 },
+        "sender_number": { "type": "string", "maxLength": 40 },
+        "payment_note": { "type": "string", "maxLength": 500 },
+        "payment_status": { "type": "string", "enum": ["unpaid", "pending_review", "verified", "rejected"] },
+        "order_status": {
+          "type": "string",
+          "enum": [
+            "Pending Payment",
+            "Payment Review",
+            "Paid",
+            "Processing",
+            "Completed",
+            "Cancelled",
+            "Refunded"
+          ]
+        },
+        "delivery_info": { "type": "string", "maxLength": 2000 },
+        "admin_notes": { "type": "string", "maxLength": 1000 },
+        "items": { "type": "array" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updated_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "order_number",
+        "user_uid",
+        "user_id",
+        "customer_name",
+        "customer_email",
+        "customer_phone",
+        "subtotal",
+        "discount_total",
+        "total_amount",
+        "payment_method_code",
+        "payment_method_name",
+        "transaction_id",
+        "sender_number",
+        "payment_note",
+        "payment_status",
+        "order_status",
+        "delivery_info",
+        "admin_notes",
+        "items",
+        "created_at",
+        "updated_at",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "user_uid": { "type": "string", "maxLength": 128 },
+        "user_id": { "type": "number" },
+        "order_id": { "type": "number" },
+        "order_number": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "admin_reply": { "type": "string", "maxLength": 2000 },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updated_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "user_uid",
+        "user_id",
+        "order_id",
+        "order_number",
+        "name",
+        "email",
+        "subject",
+        "message",
+        "status",
+        "admin_reply",
+        "created_at",
+        "updated_at",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "user_uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "user_id": { "type": "number" },
+        "customer_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "product_id": { "type": "number" },
+        "product_name": { "type": "string", "maxLength": 120 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "is_approved": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "user_uid",
+        "user_id",
+        "customer_name",
+        "product_id",
+        "product_name",
+        "rating",
+        "comment",
+        "is_approved",
+        "created_at",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Order or support update notification for a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "user_uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "user_id": { "type": "number" },
+        "order_id": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "is_read": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "user_uid",
+        "user_id",
+        "order_id",
+        "title",
+        "message",
+        "is_read",
+        "created_at",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Granted admin UID marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable visible categories; admin-managed writes."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable active products; admin-managed writes."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Publicly readable active banners; admin-managed writes."
+    },
+    "/payment_methods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Publicly readable active payment instructions; admin-managed writes."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Storefront public configuration document ('main'); admin-managed writes."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated per authenticated UID."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders isolated to order owner and store admin."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Support tickets isolated to owner and store admin."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Approved reviews are public; creation by verified users and moderation by admin."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User-scoped notifications."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role registry."
+    }
+  }
+}
